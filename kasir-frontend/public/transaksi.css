@@ -1,0 +1,264 @@
+/* HALAMAN TRANSAKSI */
+/* General Styling */
+body {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 20px;
+    background-color: #f0f2f5; 
+    color: #333;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+}
+
+.container {
+    background-color: #ffffff;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    width: 90%;
+    max-width: 1200px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px; /* Space sectionnya */
+}
+
+/* Headings */
+h1, h2, h3 {
+    text-align: center;
+    color: #6a0dad; 
+    margin-bottom: 20px;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+h2 {
+    border-bottom: 2px solid #ffa500; 
+    padding-bottom: 10px;
+    margin-top: 40px;
+}
+
+/* Input */
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    color: #6a0dad;
+}
+
+label[for="search"] {
+    font-size: 1.2em; 
+}
+
+input[type="text"],
+input[type="number"] {
+    width: calc(100% - 20px);
+    padding: 12px;
+    margin-bottom: 20px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 1rem;
+    box-sizing: border-box;
+    transition: border-color 0.3s ease;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus {
+    border-color: #ffa500;
+    outline: none;
+    box-shadow: 0 0 5px rgba(255, 165, 0, 0.3);
+}
+
+/* Tabel */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    background-color: #ffffff;
+    border-radius: 8px;
+    overflow: hidden; 
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+}
+
+table thead {
+    background-color: #6a0dad; 
+    color: #ffffff;
+}
+
+table th,
+table td {
+    padding: 12px 15px;
+    text-align: left;
+    border: 1px solid #ddd; 
+    vertical-align: middle;
+}
+
+table th {
+    font-weight: bold;
+    border-color: #5b0a9b; 
+}
+
+table tbody tr:nth-child(even) {
+    background-color: #f8f8f8; 
+}
+
+table tbody tr:hover {
+    background-color: #ffecc7; /* Ini berubah warna kalo hover */
+    transition: background-color 0.2s ease;
+}
+
+table td button {
+    background-color: #ffa500; 
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+    display: inline-flex; 
+    align-items: center;
+    justify-content: center;
+    min-width: 40px; 
+}
+
+table td button:hover {
+    background-color: #e69500; /* Ini hover juga */
+    transform: translateY(-1px);
+}
+
+table td button i {
+    margin-right: 5px;
+}
+
+table td button[onclick^="hapus"] {
+    background-color: #e74c3c; /* Merah kalo mau delete */
+}
+
+table td button[onclick^="hapus"]:hover {
+    background-color: #c0392b; /* Hover lagi kalau kena sentuh */
+}
+
+table td:last-child {
+    text-align: center;
+}
+
+h3#total {
+    text-align: right;
+    margin-top: 30px;
+    font-size: 1.8rem;
+    color: #6a0dad;
+    font-weight: bold;
+}
+
+#total span {
+    color: #ffa500; 
+}
+
+/* Primary Button (Simpan Transaksi) */
+button[onclick="simpanTransaksi()"] {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    background-color: #6a0dad; 
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 30px;
+    transition: background-color 0.3s ease, transform 0.1s ease;
+    box-shadow: 0 4px 10px rgba(106, 0, 13, 0.2);
+}
+
+button[onclick="simpanTransaksi()"]:hover {
+    background-color: #5b0a9b; /* Hover lagi */
+    transform: translateY(-2px);
+}
+
+/* Riwayat Transaksi Section */
+#riwayat-container {
+    margin-top: 20px;
+    transition: all 0.3s ease-in-out;
+}
+
+.riwayat-table th,
+.riwayat-table td {
+    white-space: nowrap;
+}
+
+#toggle-riwayat-btn {
+    background-color: #95a5a6 !important; 
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background-color 0.2s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    margin-left: 10px; 
+}
+
+#toggle-riwayat-btn:hover {
+    background-color: #7f8c8d !important;
+}
+
+/* Detail Transaksi Section */
+#detail-transaksi {
+    margin-top: 30px;
+    padding: 20px;
+    background-color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    display: none; 
+}
+
+#detail-transaksi h3 {
+    color: #6a0dad;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding: 20px;
+        width: 95%;
+    }
+
+    table th,
+    table td {
+        padding: 10px;
+        font-size: 0.9rem;
+    }
+
+    button {
+        padding: 12px;
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    h1 {
+        font-size: 1.8rem;
+    }
+
+    h2 {
+        font-size: 1.5rem;
+    }
+
+    h3#total {
+        font-size: 1.5rem;
+    }
+
+    table th,
+    table td {
+        font-size: 0.8rem;
+    }
+
+    button {
+        padding: 10px;
+        font-size: 0.9rem;
+    }
+}

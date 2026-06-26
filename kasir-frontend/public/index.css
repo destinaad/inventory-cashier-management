@@ -1,0 +1,179 @@
+/* HALAMAN LOGIN */
+body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: #f0f2f5; 
+    overflow: hidden; 
+}
+
+.main-container {
+    display: flex;
+    width: 900px; 
+    height: 550px; 
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15); 
+    border-radius: 15px;
+    overflow: hidden; 
+    background-color: #fff; 
+}
+
+.panel {
+    flex: 1; 
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+}
+
+.login-panel {
+    background-color: #ffffff;
+    border-top-left-radius: 15px;
+    border-bottom-left-radius: 15px;
+    text-align: center; 
+    position: relative; 
+    box-sizing: border-box; 
+}
+
+.welcome-panel {
+    background-color: #6a0dad; 
+    color: #ffffff;
+    border-top-right-radius: 15px;
+    border-bottom-right-radius: 15px;
+    text-align: center;
+    flex-direction: column; 
+}
+
+/* Konten di dalam panel */
+.login-content {
+    width: 100%;
+    max-width: 320px; /* Batas lebar form */
+}
+
+.welcome-content {
+    width: 100%;
+    max-width: 300px;
+}
+
+.welcome-image {
+    max-width: 120px; 
+    height: auto; 
+    margin-bottom: 20px; 
+    border-radius: 10px; 
+}
+
+.form-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 30px;
+    color: #333;
+}
+
+/* Form Styling */
+.form-group {
+    margin-bottom: 20px;
+    text-align: left; 
+}
+
+.form-label {
+    display: block; 
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+    color: #555;
+    font-weight: 600;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    box-sizing: border-box; 
+}
+
+.form-control:focus {
+    border-color: #28a745; 
+    box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+    outline: none;
+}
+
+.btn-sign-in {
+    background-color: #6a0dad; 
+    color: #fff;
+    border: none;
+    padding: 12px 0;
+    border-radius: 8px;
+    width: 100%;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    margin-top: 30px; 
+    letter-spacing: 0.05em; /* Sedikit spasi antar huruf */
+}
+
+.btn-sign-in:hover {
+    background-color: #36035a; 
+    transform: translateY(-2px);
+}
+
+.welcome-content h2 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+}
+
+.welcome-content p {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    margin-bottom: 30px;
+}
+
+.error-message {
+    color: #dc3545; /* Merah untuk pesan error */
+    font-size: 0.9rem;
+    margin-top: 20px;
+    font-weight: 600;
+}
+
+/* Media Queries for Responsiveness */
+@media (max-width: 768px) {
+    .main-container {
+        flex-direction: column; 
+        width: 90%;
+        height: auto; 
+        max-width: 450px; 
+    }
+
+    .panel {
+        padding: 30px;
+    }
+
+    .welcome-panel {
+        border-radius: 0 0 15px 15px; 
+        padding-top: 40px;
+        padding-bottom: 40px;
+    }
+
+    .login-panel {
+        border-radius: 15px 15px 0 0; 
+    }
+
+    .form-title {
+        font-size: 2rem;
+        margin-bottom: 20px;
+    }
+
+    .welcome-content h2 {
+        font-size: 1.8rem;
+    }
+
+    .welcome-content p {
+        font-size: 1rem;
+    }
+}

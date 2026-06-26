@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Transaksi Kasir</title>
+  <script src="https://cdn.jsdelivr.net/npm/jwt-decode/build/jwt-decode.min.js"></script>
+  <link rel="stylesheet" href="transaksi.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Transaksi Kasir</h1>
+
+    <label for="search">Cari Barang</label>
+    <input type="text" id="search" placeholder="Masukkan nama barang" />
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nama</th>
+          <th>Harga</th>
+          <th>Stok</th>
+          <th>Jumlah</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="barang-list"></tbody>
+    </table>
+
+    <h2>Keranjang</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Nama Barang</th>
+          <th>Harga</th>
+          <th>Jumlah</th>
+          <th>Subtotal</th>
+          <th>Jumlah</th>
+          <th>Nominal</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="keranjang"></tbody>
+    </table>
+
+    <h3>Total: <span id="total">Rp 0</span></h3>
+    <button onclick="simpanTransaksi()">Simpan Transaksi</button>
+
+    <h2 style="display: flex; align-items: center; justify-content: space-between;">
+      Riwayat Transaksi
+      <button id="toggle-riwayat-btn" onclick="toggleRiwayat()" style="padding: 5px 10px; border-radius: 4px; background-color: #95a5a6; color: white; border: none; cursor: pointer;"><i class="fas fa-chevron-up"></i></button>
+    </h2>
+    <div id="riwayat-container">
+    <table class="riwayat-table">
+      <thead>
+        <tr>
+          <th>ID Transaksi</th>
+          <th>User ID</th>
+          <th>Total</th>
+          <th>Waktu</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody id="riwayat-transaksi"></tbody>
+    </table>
+  </div>
+
+    <div id="detail-transaksi">
+      <h3>Detail Barang</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Barang</th>
+            <th>Jumlah</th>
+            <th>Harga Satuan</th>
+          </tr>
+        </thead>
+        <tbody id="detail-list"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Event input untuk cari barang
+    document.getElementById("search").addEventListener("input", function () {
+      const keyword = this.value;
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("Token tidak ditemukan, silakan login ulang");
+        return;
+      }
+
+      fetch(`http://localhost:3000/barang?keyword=${encodeURIComponent(keyword)}`, {
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      })
+      .then(res => {
+        if (!res.ok) throw new Error("Gagal ambil data barang");
+        return res.json();
+      })
+      .then(data => {
+        const table = document.getElementById("barang-list");
+        table.innerHTML = "";
+
+        data.forEach(item => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${item.ID}</td>
+            <td>${item.NAMA}</td>
+            <td>${item.HARGA}</td>
+            <td>${item.STOK}</td>
+            <td><input type="number" min="1" max="${item.STOK}" value="1" /></td>
+            <td><button onclick="tambahKeKeranjang(${item.ID}, '${item.NAMA}', ${item.HARGA}, this)"><i class="fas fa-plus"></i></button></td>
+          `;
+          table.appendChild(row);
+        });
+      })
+      .catch(err => alert(err.message));
+    });
+
+    // Keranjang items
+    const keranjangItems = [];
+
+    function tambahKeKeranjang(ID, NAMA, HARGA, btn) {
+      const jumlahInput = btn.parentElement.parentElement.querySelector("input[type='number']");
+      const JUMLAH = parseInt(jumlahInput.value);
+      const STOK = parseInt(btn.parentElement.parentElement.children[3].innerText);
+
+      if (JUMLAH < 1) {
+        alert("Jumlah minimal 1");
+        return;
+      }
+
+      if (JUMLAH > STOK) {
+        alert("Jumlah melebihi stok!");
+        return;
+      }
+
+      keranjangItems.push({ ID, NAMA, HARGA, JUMLAH });
+      const index = keranjangItems.length - 1;
+
+      const keranjang = document.getElementById("keranjang");
+      const SUBTOTAL = HARGA * JUMLAH;
+
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${NAMA}</td>
+        <td>${HARGA}</td>
+        <td>${JUMLAH}</td>
+        <td>${SUBTOTAL}</td>
+        <td>
+          <input type="number" value="${JUMLAH}" min="1" onchange="updateJumlahKeranjang(this, ${index})" />
+        </td>
+        <td id="subtotal-${index}">Rp ${SUBTOTAL.toLocaleString("id-ID")}</td>
+        <td><button onclick="hapusItem(this, ${SUBTOTAL})"><i class="fas fa-trash"></button></td>
+
+      `;
+      keranjang.appendChild(row);
+
+      updateTotal(SUBTOTAL);
+    }
+
+    function hapusItem(btn, SUBTOTAL) {
+      const row = btn.parentElement.parentElement;
+      const index = Array.from(row.parentElement.children).indexOf(row);
+
+      keranjangItems.splice(index, 1); // Hapus dari array juga
+      row.remove();                    // Hapus dari tampilan
+      updateTotal(-SUBTOTAL);         // Update total
+    }
+
+
+    function updateTotal(change) {
+      const totalEl = document.getElementById("total");
+      const currentTotal = parseInt(totalEl.innerText.replace(/[^\d]/g, "")) || 0;
+      const newTotal = currentTotal + change;
+      totalEl.innerText = `Rp ${newTotal.toLocaleString("id-ID")}`;
+    }
+
+    function updateJumlahKeranjang(input, index) {
+      const newJumlah = parseInt(input.value);
+      if (isNaN(newJumlah) || newJumlah < 1) {
+        alert("Jumlah minimal 1");
+        input.value = keranjangItems[index].JUMLAH;
+        return;
+      }
+
+      // Hitung perubahan
+      const oldJumlah = keranjangItems[index].JUMLAH;
+      const harga = keranjangItems[index].HARGA;
+
+      const oldSubtotal = oldJumlah * harga;
+      const newSubtotal = newJumlah * harga;
+
+      // Update keranjang item
+      keranjangItems[index].JUMLAH = newJumlah;
+
+      // Update subtotal
+      document.getElementById(`subtotal-${index}`).innerText = `Rp ${newSubtotal.toLocaleString("id-ID")}`;
+
+      // Update total
+      updateTotal(newSubtotal - oldSubtotal);
+
+      console.log("Isi keranjang yang akan dikirim:", keranjang);
+
+    }
+
+
+    function simpanTransaksi() {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("Token tidak ditemukan, silakan login ulang");
+        return;
+      }
+
+      if (keranjangItems.length === 0) {
+        alert("Keranjang kosong!");
+        return;
+      }
+
+      const decoded = jwt_decode(token);
+      const userId = decoded.sub;
+      if (!userId) {
+        alert("User ID tidak ditemukan, silakan login ulang.");
+        return;
+      }
+
+      const total = keranjangItems.reduce((acc, item) => acc + (item.HARGA * item.JUMLAH), 0);
+
+      fetch("http://localhost:3000/transaksi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          TOTAL: total,
+          USER_ID: userId
+        })
+      })
+      .then(async res => {
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.message || "Gagal membuat transaksi");
+        }
+        return res.json();
+      })
+      .then(data => {
+        const transaksiId = data.transaksi.ID;
+        simpanDetailTransaksi(transaksiId);
+      })
+      .catch(err => alert("Gagal simpan transaksi: " + err.message));
+    }
+
+    function simpanDetailTransaksi(transaksiId) {
+      const token = localStorage.getItem("token");
+
+      const promises = keranjangItems.map(item => {
+        const payload = {
+          TRANSAKSI_ID: transaksiId,
+          BARANG_ID: item.ID,
+          JUMLAH: item.JUMLAH
+        };
+        return fetch("http://localhost:3000/detail_transaksi", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+      });
+
+      Promise.all(promises)
+      .then(responses => {
+        if (responses.some(res => !res.ok)) throw new Error("Gagal menambahkan detail transaksi");
+        setTimeout(() => {
+          checkoutTransaksi(transaksiId);
+        }, 500);
+      })
+      .catch(err => alert("Gagal tambah detail: " + err.message));
+    }
+
+    function checkoutTransaksi(transaksiId) {
+      const token = localStorage.getItem("token");
+
+      fetch("http://localhost:3000/kasir/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({ TRANSAKSI_ID: transaksiId })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error("Checkout gagal");
+        return res.json();
+      })
+      .then(data => {
+        alert("Transaksi berhasil disimpan dan checkout!\nTotal: Rp " + data.total.toLocaleString("id-ID"));
+        resetKeranjang();
+        tampilkanRiwayatTransaksi(); // Refresh riwayat setelah transaksi baru
+      })
+      .catch(err => alert("Gagal checkout: " + err.message));
+    }
+
+    function resetKeranjang() {
+      keranjangItems.length = 0;
+      document.getElementById("keranjang").innerHTML = "";
+      document.getElementById("total").innerText = "Rp 0";
+      document.getElementById("search").value = "";
+      document.getElementById("barang-list").innerHTML = "";
+    }
+
+    function tampilkanRiwayatTransaksi() {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      fetch("http://localhost:3000/transaksi", {
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      })
+      .then(res => res.json())
+      .then(data => {
+        const tbody = document.getElementById("riwayat-transaksi");
+        tbody.innerHTML = "";
+
+        if (!data.data || !Array.isArray(data.data)) {
+          console.error("Data transaksi tidak valid:", data);
+          return;
+        }
+
+        data.data.forEach(transaksi => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${transaksi.ID}</td>
+            <td>${transaksi.USER_ID}</td>
+            <td>Rp ${transaksi.TOTAL.toLocaleString("id-ID")}</td>
+            <td>${new Date(transaksi.TANGGAL).toLocaleString()}</td>
+            <td>
+              <button onclick="lihatDetail(${transaksi.ID})">Lihat</button>
+              <button onclick="hapusTransaksi(${transaksi.ID})" style="margin-left: 5px; background-color: red; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;"><i class="fas fa-trash"></i></button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      })
+      .catch(err => {
+        console.error("Error mengambil riwayat:", err);
+        alert("Gagal ambil transaksi: " + err.message);
+      });
+    }
+
+    function lihatDetail(transaksiId) {
+      currentDetailTransaksiId = transaksiId;
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      fetch(`http://localhost:3000/detail_transaksi?transaksi_id=${transaksiId}`, {
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      })
+      .then(res => res.json())
+      .then(data => {
+        const detailList = document.getElementById("detail-list");
+        detailList.innerHTML = "";
+
+        if (!Array.isArray(data)) {
+          console.error("Data detail tidak valid:", data);
+          return;
+        }
+
+        data.forEach(item => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${item.NAMA}</td>
+            <td>${item.JUMLAH}</td>
+            <td>Rp ${item.HARGA_SATUAN.toLocaleString("id-ID")}</td>
+          `;
+          detailList.appendChild(row);
+        });
+        document.getElementById("detail-transaksi").style.display = "block";
+      })
+      .catch(err => {
+        console.error("Error mengambil detail:", err);
+        alert("Gagal ambil detail transaksi: " + err.message);
+      });
+    }
+
+    // Load riwayat transaksi saat halaman dimuat
+    window.addEventListener("DOMContentLoaded", () => {
+      tampilkanRiwayatTransaksi();
+    });
+
+    let currentDetailTransaksiId = null;
+
+  function updateJumlah(detailId, btn) {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    const input = btn.parentElement.parentElement.querySelector("input[type='number']");
+    const jumlahBaru = parseInt(input.value);
+
+    if (jumlahBaru < 1) {
+      alert("Jumlah minimal 1");
+      return;
+    }
+
+    fetch(`http://localhost:3000/detail_transaksi/${detailId}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({ JUMLAH: jumlahBaru })
+    })
+    .then(res => {
+      if (!res.ok) return res.json().then(data => { throw new Error(data.message || "Gagal update jumlah"); });
+      return res.json();
+    })
+    .then(data => {
+      alert("Jumlah berhasil diperbarui!");
+      const transaksiId = data.detail?.TRANSAKSI_ID ?? currentDetailTransaksiId;
+      lihatDetail(transaksiId);
+    })
+    .catch(err => alert("Gagal update jumlah: " + err.message));
+  }
+
+    function hapusTransaksi(transaksiId) {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("Token tidak ditemukan, silakan login ulang.");
+      return;
+    }
+
+    if (!confirm("Yakin ingin menghapus transaksi ini?")) return;
+
+    fetch(`http://localhost:3000/transaksi/${transaksiId}`, {
+      method: "DELETE",
+      headers: {
+        "Authorization": `Bearer ${token}`
+      }
+    })
+    .then(res => {
+      if (!res.ok) throw new Error("Gagal menghapus transaksi");
+      alert("Transaksi berhasil dihapus.");
+      tampilkanRiwayatTransaksi(); // refresh tabel
+    })
+    .catch(err => alert("Gagal hapus: " + err.message));
+  }
+
+  function toggleRiwayat() {
+  const container = document.getElementById("riwayat-container");
+  const btn = document.getElementById("toggle-riwayat-btn");
+  const icon = btn.querySelector("i");
+
+  if (container.style.display === "none") {
+    container.style.display = "block";
+    icon.className = "fas fa-chevron-up"; // jadi panah atas (sembunyikan)
+    btn.title = "Sembunyikan";
+  } else {
+    container.style.display = "none";
+    icon.className = "fas fa-chevron-down"; // jadi panah bawah (tampilkan)
+    btn.title = "Tampilkan";
+  }
+}
+
+
+
+  </script>
+</body>
+</html> 
